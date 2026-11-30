@@ -46,12 +46,184 @@ test('verified homes show a badge and can be filtered', async ({ page }) => {
   await expect(page.locator('.verified-note')).toContainText('inspected this home');
 });
 
+test('map view pins homes and leads to travel times on the home page', async ({ page }) => {
+  await page.route('https://*.tile.openstreetmap.org/**', route => route.abort()); // keep tests offline
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('.property-card').first()).toContainText('~20 min walk to campus');
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(page.locator('.map-pin')).toHaveCount(2);
+  await page.getByRole('combobox', { name: 'Campus', exact: true }).selectOption('unza');
+  await expect(page.locator('.map-pin')).toHaveCount(1);
+  await page.locator('.map-pin').first().click();
+  await page.locator('.map-popup').getByRole('link', { name: /View home/ }).click();
+  await expect(page.getByRole('heading', { name: 'Getting to UNZA' })).toBeVisible();
+  await expect(page.locator('.travel-grid')).toContainText('~20 min');
+  await expect(page.locator('.detail-map')).toBeVisible();
+  await page.getByRole('link', { name: 'All homes' }).click();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.locator('.property-card')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('students browse roommate requests, reveal WhatsApp and post their own', async ({ page }) => {
+  const post = { id: 'rm-1', display_name: 'Chanda', share_with: 'any', school_name: 'UNZA', budget_max: '750.00', about: 'Final-year engineering student.', tags: ['early_riser', 'cooks'] };
+  const token = 'a'.repeat(43);
+  let created;
+  await page.route('**/api/roommates**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/roommates' && route.request().method() === 'POST') { created = route.request().postDataJSON(); return route.fulfill({ status: 201, json: { post: { id: 'rm-2', status: 'pending' }, manage_token: token } }); }
+    if (url.pathname === '/api/roommates') return route.fulfill({ json: { posts: [post] } });
+    if (url.pathname.endsWith('/contact')) return route.fulfill({ json: { phone: '0961234567', whatsapp: 'https://wa.me/260961234567' } });
+    return route.fulfill({ status: 404, json: { message: 'Not found' } });
+  });
+  await page.goto('/roommates');
+  await expect(page.getByRole('heading', { name: 'Chanda' })).toBeVisible();
+  await expect(page.getByText('0961234567')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show WhatsApp' }).click();
+  await expect(page.getByRole('link', { name: /WhatsApp 0961234567/ })).toHaveAttribute('href', 'https://wa.me/260961234567');
+
+  await page.getByRole('link', { name: 'Post a request' }).click();
+  await page.getByLabel('First name').fill('Bwalya');
+  await page.getByLabel('Campus').selectOption('unza');
+  await page.getByLabel('I am').selectOption('female');
+  await page.getByLabel('I’d share with').selectOption('female');
+  await page.getByLabel('Budget (K/month)').fill('850');
+  await page.getByText('Quiet', { exact: true }).click();
+  await page.getByLabel('WhatsApp number').fill('0771234560');
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await expect(page.getByRole('heading', { name: 'Request sent for review' })).toBeVisible();
+  await expect(page.locator('.manage-link code')).toContainText(`/roommates/manage/${token}`);
+  expect(created).toMatchObject({ display_name: 'Bwalya', school_id: 'unza', gender: 'female', share_with: 'female', budget_max: 850, tags: ['quiet'], phone: '0771234560' });
+});
+
+test('the private manage page keeps the saved campus even though campuses load later', async ({ page }) => {
+  const token = 'b'.repeat(43);
+  await page.route('**/api/properties/schools', async route => { await new Promise(r => setTimeout(r, 600)); return route.fulfill({ json: { schools: [{ id: 'cbu', name: 'Copperbelt University' }, { id: 'unza', name: 'UNZA' }] } }); });
+  await page.route(`**/api/roommates/manage/${token}`, route => route.fulfill({ json: { post: { id: 'rm-3', display_name: 'Bwalya', gender: 'female', share_with: 'female', school_id: 'unza', budget_max: '850.00', tags: ['quiet'], phone: '0771234560', status: 'pending' } } }));
+  await page.goto(`/roommates/manage/${token}`);
+  await expect(page.getByRole('heading', { name: 'Hi Bwalya.' })).toBeVisible();
+  await expect(page.getByText('Waiting for review')).toBeVisible();
+  await expect(page.getByLabel('Campus').locator('option', { hasText: 'UNZA' })).toBeAttached();
+  await expect(page.getByLabel('Campus')).toHaveValue('unza');
+});
+
+test('students see tenant reviews and can submit their own', async ({ page }) => {
+  const summary = { count: 2, rating_overall: 4.5, rating_landlord: 5, rating_utilities: 4, rating_security: 4, rating_value: 4.5 };
+  const reviews = [{ id: 'rv-1', reviewer_name: 'Mutale', stay_from: '2025-01-01', stay_to: '2025-12-01', rating_overall: 4, comment: 'Water was reliable and the landlord fixed things quickly.', landlord_reply: 'Thank you Mutale!' }];
+  let submitted;
+  await page.route('**/api/properties', route => route.fulfill({ json: { properties: [{ ...home, rating_average: 4.5, review_count: 2 }] } }));
+  await page.route('**/api/reviews**', async route => {
+    if (route.request().method() === 'POST') { submitted = route.request().postDataJSON(); return route.fulfill({ status: 201, json: { review: { id: 'rv-2', status: 'pending' }, message: 'Thank you! Our team will confirm your stay before your review appears.' } }); }
+    return route.fulfill({ json: { reviews, summary } });
+  });
+  await page.goto('/');
+  await expect(page.locator('.property-card .rating-pill')).toContainText('4.5');
+  await page.goto('/homes/home-1');
+  await expect(page.getByRole('heading', { name: 'What past tenants say' })).toBeVisible();
+  await expect(page.locator('.review-score strong')).toHaveText('4.5');
+  await expect(page.getByRole('img', { name: '4.5 out of 5 stars' })).toBeVisible();
+  await expect(page.locator('.landlord-reply')).toContainText('Thank you Mutale!');
+
+  await page.getByRole('button', { name: 'Write a review' }).click();
+  for (const [legend, stars] of [['Overall', 4], ['Landlord', 5], ['Water & power', 3], ['Security', 4], ['Value for money', 4]]) {
+    await page.getByRole('group', { name: legend }).getByRole('radio', { name: `${stars} star${stars === 1 ? '' : 's'}`, exact: true }).check();
+  }
+  await page.getByLabel('Moved in').fill('2025-01');
+  await page.getByLabel('I still live here').check();
+  await page.getByLabel('Your review').fill('Quiet, safe and close to campus. Power cuts are rare.');
+  await page.getByLabel('Phone (private)').fill('0971110001');
+  await page.getByRole('button', { name: 'Submit review' }).click();
+  await expect(page.getByRole('heading', { name: 'Thanks for your review' })).toBeVisible();
+  expect(submitted).toMatchObject({ property_id: 'home-1', rating_overall: 4, rating_landlord: 5, rating_utilities: 3, rating_security: 4, rating_value: 4, stay_from: '2025-01', stay_to: null, phone: '0971110001' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('students see safety tips and can report a suspicious listing', async ({ page }) => {
+  let reported;
+  await page.route('**/api/properties/home-1/report', route => { reported = route.request().postDataJSON(); return route.fulfill({ status: 201, json: { message: 'Thank you. Our team will review this listing. Never pay anyone before you have viewed a room in person.' } }); });
+  await page.goto('/homes/home-1');
+  await expect(page.getByText('Never pay a deposit or rent before you have viewed the room in person.')).toBeVisible();
+  await page.getByRole('button', { name: 'Report this listing' }).click();
+  await page.getByLabel('The home doesn’t exist or isn’t available').check();
+  await page.getByLabel('Details (optional)').fill('Address is an empty plot.');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Our team will review this listing' })).toBeVisible();
+  expect(reported).toEqual({ reason: 'fake_listing', details: 'Address is an empty plot.' });
+});
+
+test('students book a viewing and get a pre-written WhatsApp message', async ({ page }) => {
+  let booked;
+  await page.route('**/api/viewings', route => {
+    booked = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { request: { id: 'v1', status: 'pending', preferred_date: booked.preferred_date, preferred_time: booked.preferred_time }, landlord_name: 'Jane Banda', whatsapp_link: 'https://wa.me/260971234567?text=Hi%20Jane' } });
+  });
+  await page.goto('/homes/home-1');
+  await page.getByRole('button', { name: 'Book a viewing' }).click();
+  await page.getByLabel('Your name').fill('Mwila');
+  await page.getByLabel('Your WhatsApp number').fill('0971200001');
+  const day = await page.getByLabel('Day').inputValue();
+  await page.getByText('Evening', { exact: true }).click();
+  await page.getByLabel('Message (optional)').fill('Is the twin room still free?');
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByText('Viewing request sent')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Send request on WhatsApp' })).toHaveAttribute('href', 'https://wa.me/260971234567?text=Hi%20Jane');
+  expect(booked).toEqual({ property_id: 'home-1', student_name: 'Mwila', student_phone: '0971200001', preferred_date: day, preferred_time: 'evening', message: 'Is the twin room still free?' });
+});
+
+test('landlords see viewing requests and confirm them', async ({ page }) => {
+  let answer;
+  const request = { id: 'v1', property_title: 'Garden View Student Lodge', student_name: 'Chanda', student_phone: '0961200004', when: 'Sat 28 Nov, morning (8am–12pm)', message: 'Can I bring my mother?', status: 'pending', reply_link: 'https://wa.me/260961200004' };
+  await page.route('**/api/viewings/**', route => {
+    if (route.request().method() === 'PATCH') { answer = route.request().postDataJSON(); return route.fulfill({ json: { request: { ...request, status: 'confirmed' } } }); }
+    return route.fulfill({ json: { requests: answer ? [{ ...request, status: 'confirmed', reply_link: 'https://wa.me/260961200004?text=confirmed' }] : [request] } });
+  });
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: /Viewing requests/ })).toContainText('1 new');
+  await expect(page.getByText('Sat 28 Nov, morning (8am–12pm)')).toBeVisible();
+  await page.getByLabel('Note to student (optional)').fill('Ask for Jane at the gate');
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByRole('link', { name: 'Send confirmation on WhatsApp' })).toHaveAttribute('href', /text=confirmed/);
+  expect(answer).toEqual({ status: 'confirmed', note: 'Ask for Jane at the gate' });
+});
+
+test('a slow first load shows skeletons, and repeat visits show saved homes instantly', async ({ page }) => {
+  let mode = 'slow';
+  await page.route('**/api/properties', async route => {
+    if (mode === 'down') return route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+    if (mode === 'slow') await new Promise(r => setTimeout(r, 5500));
+    return route.fulfill({ json: { properties: [home] } });
+  });
+  // First visit: nothing saved yet, so skeleton cards, then a note if the server is slow to wake.
+  await page.goto('/');
+  await expect(page.locator('.skeleton-card').first()).toBeVisible();
+  await expect(page.getByText('Waking up Student Nest')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('.property-card:not(.skeleton-card)')).toHaveCount(1, { timeout: 10000 });
+
+  // Repeat visit while the server is slow: saved homes appear at once.
+  await page.reload();
+  await expect(page.locator('.property-card:not(.skeleton-card)')).toHaveCount(1, { timeout: 1500 });
+  await expect(page.getByText('Checking for new homes…')).toBeVisible();
+  await expect(page.getByText('Checking for new homes…')).toBeHidden({ timeout: 10000 });
+
+  // Repeat visit while the server is down: saved homes stay, with a way to retry.
+  mode = 'down';
+  await page.reload();
+  await expect(page.locator('.property-card:not(.skeleton-card)')).toHaveCount(1);
+  await expect(page.getByText('Showing homes saved on this device')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+});
+
 test('empty results and API failures are actionable', async ({ page }) => {
   await page.goto('/?q=not-a-home');
   await expect(page.getByRole('heading', { name: 'No homes found just yet' })).toBeVisible();
   await page.getByRole('button', { name: 'Reset search' }).click();
   await expect(page.locator('.property-card')).toHaveCount(2);
   await page.route('**/api/properties', route => route.fulfill({ status: 503, json: { message: 'Temporarily unavailable' } }));
+  // With nothing saved on the device a failure shows the error state (saved homes are covered above).
+  await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('Temporarily unavailable');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();

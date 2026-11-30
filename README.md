@@ -12,7 +12,7 @@ npm run dev
 
 Open the local URL printed by Vite. Requests under `/api` proxy to the existing Render API. For a local backend, copy `web-app/.env.example` to `web-app/.env` and set `API_PROXY_TARGET=http://localhost:5000`.
 
-The web app supports campus/text/budget filtering, saved homes, property details, direct landlord contact, landlord registration and login, property creation and editing, room availability, and photo upload/cover/deletion. Payments remain manually verified in the existing admin dashboard.
+The web app supports campus/text/budget filtering, a map view of homes and campuses (Leaflet + OpenStreetMap, no API key), estimated walking and minibus times to campus, saved homes, property details, direct landlord contact, landlord registration and login, property creation and editing, room availability, and photo upload/cover/deletion. Payments remain manually verified in the existing admin dashboard.
 
 **Deployment:** import the repository into a new Vercel project and set **Root Directory** to `web-app`, **Framework** to Vite, **Build Command** to `npm run build`, and **Output Directory** to `dist`. Redeploy the backend changes first: private landlord detail and property editing routes are required by the new management UI. See [Web launch guide](docs/WEB_LAUNCH.md).
 
@@ -111,6 +111,63 @@ In the Lenco dashboard's Lenco Pay settings, set the webhook URL to `https://stu
 
 With `PAYMENT_PROVIDER=mock`, numbers ending in `1111111` (e.g. `0961111111`) succeed after a few seconds and any other number is declined. No money moves.
 
+## Viewing Requests and WhatsApp Alerts
+
+Students tap **Book a viewing** on a home's page, enter their name and WhatsApp number, pick a day (today to 60 days ahead) and a time of day (morning 8am–12pm, afternoon 12–4pm, evening 4–6pm), and can add a message. No account is needed.
+
+- **Tap-to-send (works with no setup).** After booking, **Send request on WhatsApp** opens WhatsApp with the request already written to the landlord.
+- **Landlord inbox.** Requests appear under **Viewing requests** on the landlord dashboard, waiting ones first. The landlord taps **Confirm** or **Decline** (with an optional note, e.g. "Ask for Jane at the gate") and then **Send confirmation on WhatsApp**, which opens a ready-written reply to the student.
+- **Limits.** One waiting request per home per number, and at most five waiting requests per number. Only published homes can be booked.
+
+### Automatic WhatsApp alerts to landlords
+
+Landlords can also receive an automatic WhatsApp alert for every new request. Configure the backend (Render environment):
+
+| Variable | Value |
+| --- | --- |
+| `WHATSAPP_PROVIDER` | `meta` for real alerts, `log` for a demo (alerts are written to the server log), unset for off |
+| `WHATSAPP_TOKEN` | Permanent access token for the WhatsApp Business Cloud API |
+| `WHATSAPP_PHONE_NUMBER_ID` | The sending number's ID from Meta's WhatsApp Manager |
+| `WHATSAPP_TEMPLATE_VIEWING` | Approved template name (default `viewing_request`) |
+| `WHATSAPP_TEMPLATE_LANGUAGE` | Template language code (default `en`) |
+| `WEB_APP_URL` | Link used in alerts (default `https://student-home-iota.vercel.app`) |
+
+WhatsApp only allows businesses to start a conversation with an **approved message template**. Create a *Utility* template named `viewing_request` whose body has four variables, for example:
+
+> New viewing request on Student Nest: {{1}} would like to view "{{2}}" on {{3}}. Reply from your dashboard: {{4}}
+
+The alert is sent after the request is saved; if WhatsApp fails, the booking still succeeds and the failure is recorded on the request.
+
+## Scam Reporting
+
+Every home page shows **Stay safe** tips (never pay before viewing; Student Nest never asks you to pay landlords through us) and a **Report this listing** option. Students choose a reason (asked for payment before a viewing, fake or unavailable, misleading details, impersonating the landlord, other), can add details, and may leave a private phone number for follow-up. No account is needed.
+
+- Reports go to the admin portal's **Scam reports** tab, grouped by listing.
+- A listing reported by **three different phone numbers within 30 days** is hidden from students until an admin decides. Anonymous reports are reviewed but never hide a listing on their own, and one number can't report the same listing twice while reports are open, so a single person can't take down a competitor.
+- Admins **Dismiss** unfounded reports (the listing shows again) or **Take down** the listing (unpublished, verified badge removed, must be re-approved). Both are logged.
+- The landlord sees "Hidden: under review after reports" on their dashboard.
+
+## Tenant Reviews
+
+Students who lived in a home can review it from the home's page: five ratings (overall, landlord, water & power, security, value for money), when they moved in and out, a written review, an optional display name, and a phone number.
+
+- **No account; confirmed by an admin.** The phone number is never shown publicly; admins use it to confirm the stay before publishing (admin portal → **Reviews**). Reviews are moderated for honesty, not to remove negative but genuine feedback.
+- **One review per phone number per home.** A rejected reviewer can submit again.
+- **Landlord replies.** The landlord sees approved reviews on their listing page and can post one public reply (editable). Landlords cannot delete reviews.
+- **Ratings on listings.** Cards show the average and count (e.g. ★ 4.5 (2)); the home page shows the average, a breakdown by category and every published review.
+
+## Roommate Matching
+
+Students looking to share a room post a short request at `/roommates/new`: first name, campus, monthly budget, optional move-in date, lifestyle tags, who they would share with, and a WhatsApp number. There are no student accounts:
+
+- **Private link instead of a login.** Posting returns a one-time link (`/roommates/manage/<token>`) to edit or remove the post. Only a SHA-256 hash of the token is stored, so a lost link can't be recovered; the student just posts again.
+- **Admin approval first.** New and edited posts wait in the admin portal's **Roommates** tab (the sidebar shows how many are waiting). Approved posts are visible for 30 days.
+- **Numbers on tap.** Phone numbers never appear in the public listing; a student taps **Show WhatsApp** on an approved post to reveal it (each reveal is counted for admins).
+- **Reports.** Anyone can report a post with a reason. Three reports hide it until an admin reviews it again; re-approving clears the count.
+- **Limits.** A number can have at most two active posts.
+
+Students can filter by campus, budget and who a post is open to. Homes with shared rooms link to roommate requests for the same campus.
+
 ## Listing Expiry
 
 Confirmed payments set:
@@ -122,6 +179,28 @@ The backend:
 
 - hides expired listings from student APIs immediately
 - auto-suspends expired listings on startup and every 6 hours by setting `is_active = false`
+
+### Bringing an expired listing back
+
+- **Landlord:** pays again from the listing page; the new period starts from today (or from the current expiry if it hasn't passed yet).
+- **Admin, without a payment** (demo listings, complimentary time, corrections): in the admin portal, open **Properties**, filter by **Expired**, click **Reactivate**, choose 7 days to 12 months and add a note. On a live listing the same button says **Extend** and adds time after the current expiry. Every use is recorded in the admin logs with the admin, the period and the note.
+- **Demo listings:** re-run the seed script; it recreates deleted demo listings and refreshes expired ones instead of skipping them:
+
+```powershell
+cd StudentNest
+npm run seed:demo -- --days=30
+```
+
+`--days` accepts 1 to 90 (default 7). The script only runs against the project's Supabase database.
+
+## Fast First Load
+
+The API runs on Render's free plan, which sleeps after about 15 minutes without traffic; the next visitor then waits roughly 30–60 seconds while it starts. The web app softens this:
+
+- **Saved homes on the device.** The home list and campuses are kept in the browser (public data only, up to 7 days old) and shown instantly on repeat visits, with "Checking for new homes…" while the fresh list loads. If the API can't be reached, the saved homes stay on screen with a Retry option.
+- **Skeleton cards** instead of a spinner, and after 4 seconds a note explaining the server is waking up.
+
+To stop the sleep itself, either move the API to an always-on paid plan, or have something request it regularly during the day, e.g. a free uptime monitor (such as UptimeRobot) checking `https://student-nest-api.onrender.com/api/properties/schools` every 10 minutes. Keep total awake time under Render's 750 free hours a month. Pinging the schools endpoint also keeps a free Supabase project from pausing for inactivity.
 
 ## Useful Checks
 

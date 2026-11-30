@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const admin = require('../controllers/admin');
 const { verifyToken, isAdmin } = require('../middleware/auth');
+const roommates = require('../controllers/roommates');
+const reviews = require('../controllers/reviews');
+const listingReports = require('../controllers/listingReports');
 
 // Every admin route requires an authenticated admin; owner-only checks live in the controller.
 router.use(verifyToken, isAdmin);
@@ -31,7 +34,20 @@ router.delete('/landlords/:id', admin.deleteLandlord);
 router.get('/properties', admin.getProperties);
 router.patch('/properties/:id', admin.updatePropertyStatus);
 router.patch('/properties/:id/verification', admin.updatePropertyVerification);
+router.patch('/properties/:id/listing-period', admin.extendListingPeriod);
 router.delete('/properties/:id', admin.deleteProperty);
+
+// Roommate posts (students)
+router.get('/roommates', roommates.adminList);
+router.patch('/roommates/:id', roommates.adminModerate);
+
+// Tenant reviews
+router.get('/reviews', reviews.adminList);
+router.patch('/reviews/:id', reviews.adminModerate);
+
+// Student reports about listings
+router.get('/reports', listingReports.adminList);
+router.patch('/reports/:propertyId', listingReports.adminResolve);
 
 // Payments
 router.get('/payments', admin.getPayments);

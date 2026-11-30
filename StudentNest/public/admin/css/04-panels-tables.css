@@ -201,6 +201,7 @@ tr:last-child td {
 
 .badge.rejected,
 .badge.failed,
+.badge.expired,
 .badge.inactive {
   background: rgba(220, 58, 51, 0.1);
   color: var(--danger);
@@ -283,4 +284,36 @@ tr:last-child td {
   background: var(--soft);
   color: #94a3b8;
   box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.nav-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--warning);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.roommate-about-cell {
+  max-width: 280px;
+  white-space: normal;
+}
+
+.review-comment-cell {
+  max-width: 320px;
+  white-space: normal;
+}
+
+.report-details-cell {
+  max-width: 320px;
+  white-space: normal;
+}
+
+.report-details-cell em {
+  font-style: normal;
+  color: var(--muted);
 }

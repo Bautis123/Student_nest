@@ -5,6 +5,9 @@
   renderLandlords();
   renderProperties();
   renderPayments();
+  renderRoommates();
+  renderReviews();
+  renderReports();
   renderLogs();
   renderAdminProfile();
   renderAdmins();
@@ -14,7 +17,7 @@ async function loadDashboard() {
   state.loading = true;
   setLoadingRows();
   try {
-    const [stats, landlords, properties, payments, logs, profile, admins] = await Promise.all([
+    const [stats, landlords, properties, payments, logs, profile, admins, roommates, reviews, reports] = await Promise.all([
       api('/api/admin/stats'),
       api('/api/admin/landlords'),
       api('/api/admin/properties'),
@@ -22,6 +25,9 @@ async function loadDashboard() {
       api('/api/admin/logs'),
       api('/api/admin/profile'),
       api('/api/admin/admins'),
+      api('/api/admin/roommates'),
+      api('/api/admin/reviews'),
+      api('/api/admin/reports'),
     ]);
 
     state.data.stats = stats.stats || {};
@@ -31,6 +37,9 @@ async function loadDashboard() {
     state.data.logs = logs.logs || [];
     state.data.profile = profile.admin || null;
     state.data.admins = admins.admins || [];
+    state.data.roommates = roommates.posts || [];
+    state.data.reviews = reviews.reviews || [];
+    state.data.reports = reports.listings || [];
     renderAll();
   } catch (error) {
     if (/token|unauthorized|forbidden/i.test(error.message)) {
@@ -57,18 +66,38 @@ function setTab(tab) {
   });
 }
 
-function confirmAction({ title, message, needsReason = false, confirmLabel = 'Confirm' }) {
+/**
+ * Ask the admin to confirm. Resolves to null when cancelled; otherwise to the
+ * typed reason, or, when `choice` is given, to `{ reason, choice }`.
+ * choice: { label, options: [{ value, label }], value }
+ */
+function confirmAction({ title, message, needsReason = false, confirmLabel = 'Confirm', choice = null }) {
   els.confirmTitle.textContent = title;
   els.confirmMessage.textContent = message;
   els.confirmActionButton.textContent = confirmLabel;
   els.reasonField.classList.toggle('hidden', !needsReason);
   els.reasonInput.value = '';
+  els.choiceField.classList.toggle('hidden', !choice);
+  if (choice) {
+    els.choiceLabel.textContent = choice.label;
+    els.choiceInput.innerHTML = choice.options
+      .map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`)
+      .join('');
+    els.choiceInput.value = choice.value ?? choice.options[0]?.value ?? '';
+  }
+  // Closing with Esc keeps the previous returnValue, which would replay an
+  // earlier "confirm" for a cancelled action; reset it every time.
+  els.confirmModal.returnValue = '';
   els.confirmModal.showModal();
 
   return new Promise((resolve) => {
     els.confirmModal.addEventListener(
       'close',
-      () => resolve(els.confirmModal.returnValue === 'confirm' ? els.reasonInput.value.trim() : null),
+      () => {
+        if (els.confirmModal.returnValue !== 'confirm') return resolve(null);
+        const reason = els.reasonInput.value.trim();
+        resolve(choice ? { reason, choice: els.choiceInput.value } : reason);
+      },
       { once: true },
     );
   });

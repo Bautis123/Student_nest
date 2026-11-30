@@ -123,6 +123,106 @@ CREATE INDEX IF NOT EXISTS idx_payments_reference ON payments(payment_reference)
 CREATE INDEX IF NOT EXISTS idx_admin_logs_admin ON admin_logs(admin_id);
 CREATE INDEX IF NOT EXISTS idx_admin_logs_created_at ON admin_logs(created_at);
 
+-- Viewing requests (keep in sync with src/services/viewingSchema.js)
+CREATE TABLE IF NOT EXISTS viewing_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  property_id UUID NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
+  student_name VARCHAR(60) NOT NULL,
+  student_phone VARCHAR(20) NOT NULL,
+  preferred_date DATE NOT NULL,
+  preferred_time VARCHAR(20) NOT NULL CHECK (preferred_time IN ('morning', 'afternoon', 'evening')),
+  message TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'declined')),
+  landlord_note TEXT,
+  notify_status VARCHAR(20) NOT NULL DEFAULT 'skipped' CHECK (notify_status IN ('sent', 'failed', 'skipped')),
+  notify_error TEXT,
+  responded_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_viewing_requests_property ON viewing_requests(property_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_viewing_requests_one_pending
+  ON viewing_requests(property_id, student_phone) WHERE status = 'pending';
+
+-- Listing reports (keep in sync with src/services/listingReportSchema.js)
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS flagged_at TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS listing_reports (
+  id BIGSERIAL PRIMARY KEY,
+  property_id UUID NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
+  reason VARCHAR(40) NOT NULL
+    CHECK (reason IN ('fake_listing', 'upfront_payment', 'misleading', 'impersonation', 'other')),
+  details TEXT,
+  reporter_phone VARCHAR(20),
+  status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
+  resolution_note TEXT,
+  resolved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  resolved_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_listing_reports_property_status ON listing_reports(property_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_listing_reports_one_open_per_phone
+  ON listing_reports(property_id, reporter_phone) WHERE status = 'open' AND reporter_phone IS NOT NULL;
+
+-- Tenant reviews (keep in sync with src/services/reviewSchema.js)
+CREATE TABLE IF NOT EXISTS reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  property_id UUID NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
+  reviewer_name VARCHAR(60) NOT NULL DEFAULT 'Student',
+  phone VARCHAR(20) NOT NULL,
+  stay_from DATE NOT NULL,
+  stay_to DATE,
+  rating_overall SMALLINT NOT NULL CHECK (rating_overall BETWEEN 1 AND 5),
+  rating_landlord SMALLINT NOT NULL CHECK (rating_landlord BETWEEN 1 AND 5),
+  rating_utilities SMALLINT NOT NULL CHECK (rating_utilities BETWEEN 1 AND 5),
+  rating_security SMALLINT NOT NULL CHECK (rating_security BETWEEN 1 AND 5),
+  rating_value SMALLINT NOT NULL CHECK (rating_value BETWEEN 1 AND 5),
+  comment TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  review_note TEXT,
+  landlord_reply TEXT,
+  landlord_reply_at TIMESTAMP,
+  approved_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_property_status ON reviews(property_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_one_per_phone
+  ON reviews(property_id, phone) WHERE status <> 'rejected';
+
+-- Roommate matching (keep in sync with src/services/roommateSchema.js)
+CREATE TABLE IF NOT EXISTS roommate_posts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  display_name VARCHAR(60) NOT NULL,
+  gender VARCHAR(20) NOT NULL CHECK (gender IN ('female', 'male', 'unspecified')),
+  share_with VARCHAR(20) NOT NULL DEFAULT 'any' CHECK (share_with IN ('female', 'male', 'any')),
+  school_id UUID REFERENCES schools(id) ON DELETE SET NULL,
+  budget_max NUMERIC(12, 2) NOT NULL CHECK (budget_max > 0),
+  move_in DATE,
+  about TEXT,
+  tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  phone VARCHAR(20) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'rejected', 'removed')),
+  review_note TEXT,
+  manage_token_hash CHAR(64) NOT NULL UNIQUE,
+  report_count INTEGER NOT NULL DEFAULT 0,
+  contact_views INTEGER NOT NULL DEFAULT 0,
+  approved_at TIMESTAMP,
+  expires_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_roommate_posts_visible ON roommate_posts(status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_roommate_posts_phone ON roommate_posts(phone);
+
+CREATE TABLE IF NOT EXISTS roommate_reports (
+  id BIGSERIAL PRIMARY KEY,
+  post_id UUID NOT NULL REFERENCES roommate_posts(id) ON DELETE CASCADE,
+  reason TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_roommate_reports_post ON roommate_reports(post_id);
+
 INSERT INTO schools (name, area, latitude, longitude)
 VALUES
   ('UNZA', 'Great East Road, Lusaka', -15.3947220, 28.3322220),
