@@ -87,6 +87,14 @@ test('removing verification clears verified_at', async () => {
   assert.match(queries[1].sql, /verified_at = NULL/);
 });
 
+test('approval switches a listing back on only while it has paid time left', async () => {
+  reset(); results = [{ rows: [{ id: 'prop', is_approved: true, is_active: true }] }]; const res = response();
+  await admin.updatePropertyStatus(request({ params: { id: 'prop' }, body: { is_approved: true } }), res);
+  assert.match(queries[0].sql, /is_active = CASE WHEN \$1 AND listing_expires_at > NOW\(\) THEN true ELSE is_active END/);
+  assert.doesNotMatch(queries[0].sql, /listing_expires_at =/, 'the paid end date must not move');
+  assert.equal(res.body.property.is_active, true);
+});
+
 test('rejecting a property also clears its verified badge', async () => {
   reset(); results = [{ rows: [{ id: 'prop', is_approved: false }] }]; const res = response();
   await admin.updatePropertyStatus(request({ params: { id: 'prop' }, body: { is_approved: false } }), res);

@@ -145,9 +145,13 @@ const updatePropertyStatus = async (req, res) => {
          is_approved = $1,
          -- A rejected listing loses its verified badge; it must be re-checked.
          verified_at = CASE WHEN $1 THEN verified_at ELSE NULL END,
+         -- Editing a listing switches it off for review. Approval switches it back on
+         -- if it still has paid time, without moving its end date. Unpaid and expired
+         -- listings stay off.
+         is_active = CASE WHEN $1 AND listing_expires_at > NOW() THEN true ELSE is_active END,
          updated_at = NOW()
        WHERE id = $2
-       RETURNING id, title, is_approved`,
+       RETURNING id, title, is_approved, is_active`,
       [is_approved, id]
     );
 
