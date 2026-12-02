@@ -166,3 +166,11 @@ function propertyHints(property) {
   return hints;
 }
 
+
+/** A random, easy-to-read temporary password (no 0/O or 1/l/I). */
+function generateTemporaryPassword(length = 10) {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint32Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('');
+}

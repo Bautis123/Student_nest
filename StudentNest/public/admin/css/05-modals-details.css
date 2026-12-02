@@ -132,3 +132,9 @@
   padding: 0;
 }
 
+
+/* Confirm messages may contain line breaks (e.g. a temporary password on its own line). */
+#confirmMessage {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

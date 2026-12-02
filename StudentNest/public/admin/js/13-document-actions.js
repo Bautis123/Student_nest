@@ -131,6 +131,42 @@
     return;
   }
 
+  if (target.dataset.resetLandlord) {
+    const name = target.dataset.name || 'this landlord';
+    const confirmed = await confirmAction({
+      title: `Reset ${name}'s password?`,
+      message: 'A new temporary password will replace their current one. Only do this after confirming it is really them, for example by calling the phone number on their account.',
+      confirmLabel: 'Create temporary password',
+    });
+    if (confirmed === null) return;
+    const temporaryPassword = generateTemporaryPassword();
+    try {
+      await api(`/api/admin/landlords/${target.dataset.resetLandlord}/reset-password`, {
+        method: 'PATCH',
+        body: JSON.stringify({ password: temporaryPassword }),
+      });
+    } catch (error) {
+      showToast(error.message, 'error');
+      return;
+    }
+    // Shown once and never stored here or in the logs.
+    const firstName = name.split(' ')[0];
+    const message = `Hi ${firstName}, your Student Nest password has been reset. Your temporary password is: ${temporaryPassword} . Sign in at https://student-home-iota.vercel.app/login and keep it private.`;
+    const send = await confirmAction({
+      title: 'Temporary password created',
+      message: `Give ${name} this password: ${temporaryPassword}
+
+It is shown only once. Send it privately, ideally to the phone number on their account.`,
+      confirmLabel: 'Send on WhatsApp',
+    });
+    if (send !== null) {
+      const digits = String(target.dataset.phone || '').replace(/\D/g, '').replace(/^0/, '260');
+      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    }
+    showToast('Password reset.');
+    return;
+  }
+
   if (target.dataset.deleteLandlord) {
     const confirmed = await confirmAction({
       title: 'Delete landlord?',
