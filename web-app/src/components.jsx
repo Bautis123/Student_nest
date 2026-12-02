@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Heart, MapPin, Home, AlertCircle, LoaderCircle, BadgeCheck, Star } from 'lucide-react';
 import { api } from './api';
 import { useApp } from './context';
-import { money, safeImage, commuteLabel } from './utils';
+import { money, commuteLabel, sizedImage, sizedSrcSet } from './utils';
 
 // Public, non-personal responses (home list, campuses) can be kept on the device so
 // repeat visits show something instantly while the API wakes up or refreshes.
@@ -99,11 +99,17 @@ export function ErrorState({ message, retry }) {
 }
 export function Empty({ title, children }) { return <div className="state"><Home size={32} /><h3>{title}</h3><p>{children}</p></div>; }
 export function Field({ label, children, ...props }) { return <label className="field"><span>{label}</span>{children || <input {...props} />}</label>; }
-export function PropertyImage({ url, title, ...props }) {
+/**
+ * A listing photo, downloaded at the size it is shown rather than full size.
+ * `widths` are the candidate image widths (px) and `sizes` tells the browser how
+ * wide the image appears, so phones pick a small file and big screens a sharper one.
+ */
+export function PropertyImage({ url, title, widths = [400, 800], sizes = '(max-width: 540px) 92vw, 400px', ...props }) {
   const [failed, setFailed] = useState(false);
-  const source = safeImage(url);
+  const source = sizedImage(url, widths[widths.length - 1]);
+  const srcSet = sizedSrcSet(url, widths);
   useEffect(() => setFailed(false), [url]);
-  return source && !failed ? <img src={source} alt={title} loading="lazy" onError={() => setFailed(true)} {...props} /> : <div className="image-placeholder"><Home size={44} strokeWidth={1} /><span>Student Nest</span><small>Photos coming soon</small></div>;
+  return source && !failed ? <img src={source} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={title} loading="lazy" decoding="async" onError={() => setFailed(true)} {...props} /> : <div className="image-placeholder"><Home size={44} strokeWidth={1} /><span>Student Nest</span><small>Photos coming soon</small></div>;
 }
 /** Read-only stars, e.g. 4.5 → four full stars and a half. */
 export function Stars({ value, size = 16 }) {
