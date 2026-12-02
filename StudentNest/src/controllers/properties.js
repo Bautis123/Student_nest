@@ -192,7 +192,6 @@ const getPropertyById = async (req, res) => {
         s.longitude AS school_lng,
         u.full_name AS landlord_name,
         u.phone AS landlord_phone,
-        u.email AS landlord_email,
         ${LISTING_BADGE_COLUMNS}
        FROM properties p
        LEFT JOIN schools s ON p.nearest_school_id = s.id

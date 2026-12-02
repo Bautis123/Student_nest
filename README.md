@@ -202,6 +202,16 @@ The API runs on Render's free plan, which sleeps after about 15 minutes without 
 
 To stop the sleep itself, either move the API to an always-on paid plan, or have something request it regularly during the day, e.g. a free uptime monitor (such as UptimeRobot) checking `https://student-nest-api.onrender.com/api/properties/schools` every 10 minutes. Keep total awake time under Render's 750 free hours a month. Pinging the schools endpoint also keeps a free Supabase project from pausing for inactivity.
 
+## Security
+
+- **Sessions follow the account.** Every signed-in request reloads the account, so a deleted or suspended user, or an owner changed to manager, loses access immediately rather than when their 7-day token expires. The web app and admin portal both return to sign-in.
+- **Password guessing.** Five wrong passwords for the same phone number within 15 minutes lock that account for 15 minutes, wherever the attempts come from.
+- **Flood limits** (per visitor, per hour): 20 roommate posts, reviews or viewing requests; 10 scam or roommate reports; 60 contact reveals; 10 sign-ups; 30 login attempts per 15 minutes. Requests through the web app are counted per visitor using Vercel's `x-vercel-forwarded-for` header.
+- **Passwords** must be 8–128 characters for landlords and admins, checked by the server.
+- Landlords' email addresses are not included in public listing data; their phone number is, so students can contact them.
+
+**Known gap:** phone numbers on scam reports aren't verified, so one person can still enter three made-up numbers and hide a listing until an admin reviews it.
+
 ## Useful Checks
 
 Web checks:

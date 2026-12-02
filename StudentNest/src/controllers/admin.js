@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 const { getAdminLogs, recordAdminLog } = require('../services/adminLogService');
 
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 8; // same rule as landlord sign-up
 const DEFAULT_LISTING_MONTHS = 12;
 
 const isValidPassword = (password) =>
