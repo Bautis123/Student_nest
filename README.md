@@ -143,8 +143,8 @@ The alert is sent after the request is saved; if WhatsApp fails, the booking sti
 Every home page shows **Stay safe** tips (never pay before viewing; Student Nest never asks you to pay landlords through us) and a **Report this listing** option. Students choose a reason (asked for payment before a viewing, fake or unavailable, misleading details, impersonating the landlord, other), can add details, and may leave a private phone number for follow-up. No account is needed.
 
 - Reports go to the admin portal's **Scam reports** tab, grouped by listing.
-- A listing reported by **three different phone numbers within 30 days** is hidden from students until an admin decides. Anonymous reports are reviewed but never hide a listing on their own, and one number can't report the same listing twice while reports are open, so a single person can't take down a competitor.
-- Admins **Dismiss** unfounded reports (the listing shows again) or **Take down** the listing (unpublished, verified badge removed, must be re-approved). Both are logged.
+- **Reports never hide a listing by themselves.** Reporters' phone numbers aren't verified, so automatic hiding would let one person take down a competitor with made-up numbers. An admin reviews every report. Listings with three or more different numbers, or a report of being asked for money before a viewing, are marked **Urgent** and listed first. One number can't report the same listing twice while reports are open.
+- Admins can **Hide while checking** (the listing disappears for students straight away while reports stay open), **Dismiss** unfounded reports (the listing shows again) or **Take down** the listing (unpublished, verified badge removed, must be re-approved). All are logged.
 - The landlord sees "Hidden: under review after reports" on their dashboard.
 
 ## Tenant Reviews
@@ -210,7 +210,7 @@ To stop the sleep itself, either move the API to an always-on paid plan, or have
 - **Passwords** must be 8–128 characters for landlords and admins, checked by the server.
 - Landlords' email addresses are not included in public listing data; their phone number is, so students can contact them.
 
-**Known gap:** phone numbers on scam reports aren't verified, so one person can still enter three made-up numbers and hide a listing until an admin reviews it.
+Scam reports never hide a listing automatically (see Scam Reporting): an admin decides, so made-up phone numbers can't be used to take down a competitor.
 
 ## Useful Checks
 

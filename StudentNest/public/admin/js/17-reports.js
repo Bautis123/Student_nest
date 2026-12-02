@@ -21,6 +21,7 @@ function filteredReportedListings() {
     const text = `${listing.title} ${listing.address || ''} ${listing.landlord_name || ''} ${(listing.reports || []).map((r) => r.details || '').join(' ')}`.toLowerCase();
     const statusMatches = reportFilters.status === 'all'
       || (reportFilters.status === 'open' && listing.open_count > 0)
+      || (reportFilters.status === 'urgent' && listing.open_count > 0 && listing.urgent)
       || (reportFilters.status === 'hidden' && listing.flagged_at);
     return text.includes(search) && statusMatches;
   });
@@ -43,6 +44,7 @@ function renderReports() {
           <td>
             <div class="meta-stack">
               <strong>${escapeHtml(listing.title)}</strong>
+              ${listing.urgent && listing.open_count ? '<span class="badge rejected" title="3+ different numbers, or a demand for money before a viewing">Urgent</span>' : ''}
               <span>${escapeHtml(listing.address || '')}</span>
               <span>Landlord: ${escapeHtml(listing.landlord_name || '-')} ${escapeHtml(listing.landlord_phone || '')}</span>
             </div>
@@ -71,7 +73,8 @@ function renderReports() {
           <td>
             <div class="row-actions">
               <button class="primary" type="button" data-detail="property" data-id="${listing.property_id}">View listing</button>
-              <button type="button" data-report-action="dismiss" data-id="${listing.property_id}" ${listing.open_count ? '' : 'disabled'}>Dismiss</button>
+              <button type="button" data-report-action="hide" data-id="${listing.property_id}" ${listing.flagged_at || !listing.open_count ? 'disabled' : ''}>Hide while checking</button>
+              <button type="button" data-report-action="dismiss" data-id="${listing.property_id}" ${listing.open_count || listing.flagged_at ? '' : 'disabled'}>Dismiss</button>
               <button class="danger" type="button" data-report-action="take_down" data-id="${listing.property_id}" ${listing.open_count || listing.flagged_at ? '' : 'disabled'}>Take down</button>
             </div>
           </td>
@@ -93,21 +96,19 @@ reportEls.status?.addEventListener('change', (event) => {
 reportEls.body?.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-report-action]');
   if (!button) return;
-  const takeDown = button.dataset.reportAction === 'take_down';
-  const note = await confirmAction({
-    title: takeDown ? 'Take this listing down?' : 'Dismiss these reports?',
-    message: takeDown
-      ? 'The listing will be unpublished, lose its verified badge and need re-approval. Open reports are closed as resolved.'
-      : 'The reports will be closed as unfounded and the listing will be visible to students again.',
-    needsReason: true,
-    confirmLabel: takeDown ? 'Take down' : 'Dismiss reports',
-  });
+  const action = button.dataset.reportAction;
+  const copy = {
+    hide: ['Hide this listing while you check?', 'Students will not see it until you dismiss the reports or take it down. The reports stay open.', 'Hide', 'Listing hidden while you check.'],
+    dismiss: ['Dismiss these reports?', 'The reports will be closed as unfounded and the listing will be visible to students again.', 'Dismiss reports', 'Reports dismissed.'],
+    take_down: ['Take this listing down?', 'The listing will be unpublished, lose its verified badge and need re-approval. Open reports are closed as resolved.', 'Take down', 'Listing taken down.'],
+  }[action];
+  const note = await confirmAction({ title: copy[0], message: copy[1], needsReason: true, confirmLabel: copy[2] });
   if (note === null) return;
   await runAction(
     () => api(`/api/admin/reports/${button.dataset.id}`, {
       method: 'PATCH',
       body: JSON.stringify({ action: button.dataset.reportAction, note }),
     }),
-    takeDown ? 'Listing taken down.' : 'Reports dismissed.',
+    copy[3],
   );
 });
