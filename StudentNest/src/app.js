@@ -49,6 +49,7 @@ app.use(express.static(PUBLIC_DIR));
 
 // API routes
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/account', require('./routes/account'));
 app.use('/api/properties', require('./routes/properties'));
 app.use('/api/photos', require('./routes/photos'));
 app.use('/api/payments', require('./routes/payments'));

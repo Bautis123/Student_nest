@@ -231,3 +231,6 @@
 .wake-note,.updating-note{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:.8rem;color:var(--muted)}
 .wake-note{padding:12px 14px;border-radius:10px;background:var(--mint);color:#446a51}
 @media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+
+/* Landlord dashboard header actions */
+.heading-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
