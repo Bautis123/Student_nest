@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "StudentHomeZ - Find Your Boarding House",
+  "short_name": "StudentHomeZ",
+  "description": "Browse student accommodation near campus in Zambia.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafbf8",
+  "theme_color": "#15795a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
