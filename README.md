@@ -84,6 +84,8 @@ Recommended production flow:
 
 Student-facing listing APIs only return listings that are approved, active, and not expired.
 
+When a landlord edits a listing, it is hidden until an admin reviews it. Approving it makes it live again straight away if it has paid time left. The end date does not change, so time spent in review still counts. Approving an unpaid or expired listing does not make it live.
+
 ## Mobile Money Payments
 
 Landlords choose a plan on their listing page, enter their mobile money number and approve the prompt on their phone. Plans are defined in `StudentNest/src/config/listingPlans.js`:
