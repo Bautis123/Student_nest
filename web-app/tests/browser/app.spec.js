@@ -216,6 +216,27 @@ test('a slow first load shows skeletons, and repeat visits show saved homes inst
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
 });
 
+test('sharing a home uses the phone share sheet, or WhatsApp and copy link', async ({ page, context }) => {
+  // Phones: the native share sheet gets the home's details and link.
+  await page.addInitScript(() => { window.__shared = null; navigator.share = async (data) => { window.__shared = data; }; });
+  await page.goto('/homes/home-1');
+  await page.getByRole('button', { name: 'Share' }).click();
+  const shared = await page.evaluate(() => window.__shared);
+  expect(shared.url).toMatch(/\/homes\/home-1$/);
+  expect(shared.text).toContain('Garden View Student Lodge: from K950/month, near UNZA');
+
+  // No share sheet (most desktops): WhatsApp with a pre-written message, and copy link.
+  const desktop = await context.newPage();
+  await desktop.addInitScript(() => { delete Navigator.prototype.share; navigator.share = undefined; });
+  await desktop.route('https://fonts.googleapis.com/**', route => route.abort());
+  await desktop.route('**/api/**', route => route.fulfill({ json: new URL(route.request().url()).pathname === '/api/properties/home-1' ? { property: home } : {} }));
+  await desktop.goto('/homes/home-1');
+  await desktop.getByRole('button', { name: 'Share' }).click();
+  const whatsapp = await desktop.getByRole('menuitem', { name: 'WhatsApp' }).getAttribute('href');
+  expect(decodeURIComponent(whatsapp)).toMatch(/^https:\/\/wa\.me\/\?text=Garden View Student Lodge: from K950\/month, near UNZA, ~20 min walk\. Verified by Student Nest\.\n.*\/homes\/home-1$/s);
+  await expect(desktop.getByRole('menuitem', { name: 'Copy link' })).toBeVisible();
+});
+
 test('empty results and API failures are actionable', async ({ page }) => {
   await page.goto('/?q=not-a-home');
   await expect(page.getByRole('heading', { name: 'No homes found just yet' })).toBeVisible();

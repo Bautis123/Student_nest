@@ -202,6 +202,12 @@ The API runs on Render's free plan, which sleeps after about 15 minutes without 
 
 To stop the sleep itself, either move the API to an always-on paid plan, or have something request it regularly during the day, e.g. a free uptime monitor (such as UptimeRobot) checking `https://student-nest-api.onrender.com/api/properties/schools` every 10 minutes. Keep total awake time under Render's 750 free hours a month. Pinging the schools endpoint also keeps a free Supabase project from pausing for inactivity.
 
+## Sharing Homes
+
+Each home's page has a **Share** button. On phones it opens the phone's share sheet (WhatsApp, SMS…); elsewhere it offers **WhatsApp** (with a pre-written message: name, lowest price, campus, walking time, verified badge and link) and **Copy link**.
+
+Link previews: WhatsApp, Facebook, Telegram and similar apps read a page's HTML without running JavaScript. `web-app/vercel.json` sends only those preview bots, on `/homes/:id`, to the Vercel function `web-app/api/home-preview.js`, which returns the home's title, price, campus and cover photo (a 1200×630 JPEG from Cloudinary). Real visitors always get the normal app. If the API is asleep or slow, the function returns a generic Student Nest preview instead. Every other page uses the default preview tags in `web-app/index.html`.
+
 ## Useful Checks
 
 Web checks:
