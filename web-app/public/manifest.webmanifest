@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "StudentHomeZ - Find Your Boarding House",
-  "short_name": "StudentHomeZ",
+  "name": "HomeZ",
+  "short_name": "HomeZ",
   "description": "Browse student accommodation near campus in Zambia.",
   "start_url": "/",
   "scope": "/",
