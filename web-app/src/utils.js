@@ -3,6 +3,25 @@ export const amenityNames = { wifi: 'Wi-Fi', water: 'Running water', electricity
 export function safeImage(url) {
   try { const parsed = new URL(url); return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : ''; } catch { return ''; }
 }
+// Listing photos are stored on Cloudinary as full-size originals (often 150–320 KB
+// PNGs). Cloudinary resizes and re-encodes on request when transformations are
+// added to the URL: f_auto picks WebP/AVIF where the phone supports it, q_auto
+// picks a sensible quality, and c_limit never enlarges small images.
+const CLOUDINARY_UPLOAD = '/image/upload/';
+export function sizedImage(url, width) {
+  const source = safeImage(url);
+  if (!source) return '';
+  const parsed = new URL(source);
+  if (parsed.hostname !== 'res.cloudinary.com' || !parsed.pathname.includes(CLOUDINARY_UPLOAD)) return source;
+  parsed.pathname = parsed.pathname.replace(CLOUDINARY_UPLOAD, `${CLOUDINARY_UPLOAD}f_auto,q_auto,c_limit,w_${Math.round(width)}/`);
+  return parsed.href;
+}
+/** srcset for responsive images, or undefined when the image can't be resized. */
+export function sizedSrcSet(url, widths) {
+  const first = sizedImage(url, widths[0]);
+  if (!first || first === safeImage(url)) return undefined;
+  return widths.map(width => `${sizedImage(url, width)} ${width}w`).join(', ');
+}
 export function statusOf(property) {
   if (!property.is_approved) return 'Awaiting review';
   if (property.flagged_at) return 'Hidden: under review after reports';

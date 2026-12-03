@@ -50,3 +50,12 @@ test('landlords see when a listing is hidden after reports', () => {
   assert.equal(statusOf({ is_approved: true, is_active: true, flagged_at: '2026-11-27' }), 'Hidden: under review after reports');
   assert.equal(statusOf({ is_approved: false, flagged_at: '2026-11-27' }), 'Awaiting review');
 });
+test('Cloudinary photos are requested at the size shown; other images are untouched', async () => {
+  const { sizedImage, sizedSrcSet } = await import('../src/utils.js');
+  const original = 'https://res.cloudinary.com/demo/image/upload/v1795786446/student_nest/room.png';
+  assert.equal(sizedImage(original, 800), 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_800/v1795786446/student_nest/room.png');
+  assert.equal(sizedSrcSet(original, [400, 800]), 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_400/v1795786446/student_nest/room.png 400w, https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_800/v1795786446/student_nest/room.png 800w');
+  assert.equal(sizedImage('https://example.com/home.jpg', 800), 'https://example.com/home.jpg');
+  assert.equal(sizedSrcSet('https://example.com/home.jpg', [400, 800]), undefined);
+  assert.equal(sizedImage('javascript:alert(1)', 800), '', 'unsafe URLs are still rejected');
+});
