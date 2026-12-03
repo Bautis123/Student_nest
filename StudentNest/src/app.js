@@ -12,6 +12,7 @@ if (!process.env.JWT_SECRET) {
 
 const { prepareDatabase } = require('./services/schemaService');
 const { startListingExpiryJob } = require('./services/listingExpiryService');
+const { startPaymentReconciliationJob } = require('./services/paymentService');
 
 const PUBLIC_DIR = path.join(__dirname, '../public');
 const ADMIN_INDEX = path.join(PUBLIC_DIR, 'admin/index.html');
@@ -91,6 +92,7 @@ const start = async () => {
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     startListingExpiryJob();
+    startPaymentReconciliationJob();
   });
 };
 

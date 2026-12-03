@@ -7,6 +7,11 @@ const { OPERATORS, normalizePhone, detectOperator } = require('./payments/mobile
 // A landlord can't start a second payment for the same listing while one is
 // still waiting for phone approval inside this window.
 const PENDING_LOCK_MINUTES = 10;
+// A payment still pending this long is marked failed with this exact reason.
+// If the provider later reports it successful (webhook or check), it is still
+// confirmed, so a landlord is never charged without their listing going live.
+const PAYMENT_TIMEOUT_HOURS = 48;
+const TIMED_OUT_REASON = `No confirmation from the mobile money network within ${PAYMENT_TIMEOUT_HOURS} hours`;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const httpError = (status, message, extra = {}) =>
@@ -40,7 +45,8 @@ const confirmPayment = async (paymentId, providerReference) => {
                 + make_interval(months => pm.duration_months) AS new_expiry
        FROM payments pm
        JOIN properties p ON p.id = pm.property_id
-       WHERE pm.id = $1 AND pm.status = 'pending'
+       WHERE pm.id = $1
+         AND (pm.status = 'pending' OR (pm.status = 'failed' AND pm.failure_reason = $3))
        FOR UPDATE OF pm
      ),
      paid AS (
@@ -62,7 +68,7 @@ const confirmPayment = async (paymentId, providerReference) => {
        RETURNING p.id
      )
      SELECT * FROM paid`,
-    [paymentId, providerReference]
+    [paymentId, providerReference, TIMED_OUT_REASON]
   );
   return result.rows[0] || null;
 };
@@ -85,7 +91,8 @@ const reloadPayment = async (paymentId) =>
 
 /** Apply a provider status to a payment. Safe to call repeatedly. */
 const applyProviderResult = async (payment, result) => {
-  if (payment.status !== 'pending') return payment;
+  const lateSuccess = payment.status === 'failed' && payment.failure_reason === TIMED_OUT_REASON && result.status === 'successful';
+  if (payment.status !== 'pending' && !lateSuccess) return payment;
   const ref = result.providerReference || null;
 
   if (result.status === 'successful') {
@@ -227,7 +234,67 @@ const handleProviderWebhook = async (rawBody, signature) => {
   return true;
 };
 
+/**
+ * Ask the provider about payments still pending, so a payment confirms even if
+ * the landlord closed the page and the provider's webhook never arrived.
+ * Payments younger than `minAgeMinutes` are left to the page and webhook.
+ */
+const reconcilePendingPayments = async ({ minAgeMinutes = 2, timeoutHours = PAYMENT_TIMEOUT_HOURS, limit = 50 } = {}) => {
+  const summary = { checked: 0, confirmed: 0, failed: 0, timedOut: 0, stillPending: 0 };
+  const provider = getPaymentProvider();
+  if (!provider) return summary;
+
+  const pending = await pool.query(
+    `SELECT pm.*, (pm.created_at < NOW() - make_interval(hours => $3)) AS overdue
+     FROM payments pm
+     WHERE pm.status = 'pending' AND pm.provider = $1
+       AND pm.created_at < NOW() - make_interval(mins => $2)
+     ORDER BY pm.created_at ASC
+     LIMIT $4`,
+    [provider.name, minAgeMinutes, timeoutHours, limit]
+  );
+
+  for (const payment of pending.rows) {
+    summary.checked += 1;
+    let current = payment;
+    try {
+      current = await applyProviderResult(payment, await provider.getCollection(payment.payment_reference));
+    } catch (err) {
+      // Network or provider error: try again next time.
+      console.error(`Payment ${payment.id}: background check failed:`, err.message);
+    }
+    if (current.status === 'confirmed') summary.confirmed += 1;
+    else if (current.status === 'failed') summary.failed += 1;
+    else if (payment.overdue && await failPayment(payment.id, TIMED_OUT_REASON, null)) summary.timedOut += 1;
+    else summary.stillPending += 1;
+  }
+  return summary;
+};
+
+/** Runs reconcilePendingPayments now and then every few minutes (PAYMENT_CHECK_INTERVAL_SECONDS, default 300). */
+const startPaymentReconciliationJob = ({ intervalSeconds = Number(process.env.PAYMENT_CHECK_INTERVAL_SECONDS) || 300 } = {}) => {
+  if (!getPaymentProvider()) return null;
+  let running = false;
+  const run = async () => {
+    if (running) return; // never overlap runs
+    running = true;
+    try {
+      const summary = await reconcilePendingPayments();
+      if (summary.checked) console.log('Payment check:', JSON.stringify(summary));
+    } catch (err) {
+      console.error('Payment check failed:', err.message);
+    } finally {
+      running = false;
+    }
+  };
+  run();
+  return setInterval(run, intervalSeconds * 1000);
+};
+
 module.exports = {
+  reconcilePendingPayments,
+  startPaymentReconciliationJob,
+  TIMED_OUT_REASON,
   startListingPayment,
   getLandlordPayment,
   listLandlordPayments,
