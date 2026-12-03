@@ -245,3 +245,12 @@
 
 /* Landlord dashboard header actions */
 .heading-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+
+.install-button{gap:7px}
+.install-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 32px));max-height:min(90vh,560px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:32px;background:#fff;color:var(--ink);box-shadow:0 22px 70px #16352b30}
+.install-dialog::backdrop{background:#10251dcc;backdrop-filter:blur(2px)}
+.install-dialog h2{margin:0 36px 12px 0;font-size:1.5rem}
+.install-dialog>p:not(.eyebrow){color:var(--muted);font-size:.9rem}
+.install-dialog ol{padding-left:22px;margin:18px 0 0;line-height:1.7}
+.install-dialog li{padding-left:4px}
+.install-dialog-close{position:absolute;right:16px;top:16px;border:0;background:var(--mint);color:var(--green);width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
