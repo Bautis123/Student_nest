@@ -108,6 +108,7 @@ function renderLandlords() {
                 <button class="primary" type="button" data-detail="landlord" data-id="${landlord.id}">View</button>
                 <button type="button" data-landlord-status="${landlord.id}" data-approved="true" ${landlord.is_approved ? 'disabled' : ''}>Approve</button>
                 <button class="danger" type="button" data-landlord-status="${landlord.id}" data-approved="false" ${!landlord.is_approved ? 'disabled' : ''}>Suspend</button>
+                <button type="button" data-reset-landlord="${landlord.id}" data-name="${escapeHtml(landlord.full_name || '')}" data-phone="${escapeHtml(landlord.phone || '')}">Reset password</button>
                 <button class="danger" type="button" data-delete-landlord="${landlord.id}">Delete</button>
               </div>
             </td>
