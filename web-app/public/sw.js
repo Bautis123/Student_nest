@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studenthomez-shell-v2';
+const CACHE_NAME = 'studenthomez-shell-v3';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/favicon.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/logo.png'];
 
 self.addEventListener('install', (event) => {
