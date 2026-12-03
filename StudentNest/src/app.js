@@ -19,6 +19,10 @@ const ADMIN_INDEX = path.join(PUBLIC_DIR, 'admin/index.html');
 
 const app = express();
 
+// Render runs one proxy in front of the app; trust it so req.ip is the caller's
+// address (used by the rate limits when a request doesn't come through Vercel).
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(
   helmet({

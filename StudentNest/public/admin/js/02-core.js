@@ -81,6 +81,12 @@ async function api(path, options = {}) {
   });
 
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && state.token) {
+    // The session is no longer valid (expired, or the account was removed,
+    // suspended or changed): return to the sign-in screen.
+    logout();
+    throw new Error(data.message || 'Your session has ended. Please sign in again.');
+  }
   if (!response.ok) {
     throw new Error(data.message || 'Request failed');
   }

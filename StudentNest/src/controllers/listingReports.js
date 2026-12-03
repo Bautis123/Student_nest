@@ -14,7 +14,6 @@ const handle = (fn) => async (req, res) => {
 // Public: POST /api/properties/:id/report
 const reportListing = handle(async (req, res) => {
   await reports.reportListing(req.params.id, req.body);
-  // Same reply whether or not the listing was hidden, so reporters can't probe the threshold.
   res.status(201).json({ message: 'Thank you. Our team will review this listing. Never pay anyone before you have viewed a room in person.' });
 });
 
@@ -26,13 +25,17 @@ const adminResolve = handle(async (req, res) => {
   const { action, note } = req.body || {};
   const result = await reports.resolveReports(req.params.propertyId, action, note, req.user.id);
   res.json(result);
+  const title = result.property.title;
+  const log = {
+    hide: ['listing_hidden_for_review', `Hid "${title}" from students while checking reports`],
+    dismiss: ['listing_reports_dismissed', `Dismissed ${result.reportsClosed} report(s) about "${title}"`],
+    take_down: ['listing_taken_down', `Took down "${title}" after student reports`],
+  }[action];
   await recordAdminLog(req, {
-    action: action === 'take_down' ? 'listing_taken_down' : 'listing_reports_dismissed',
+    action: log[0],
     entityType: 'property',
     entityId: result.property.id,
-    message: action === 'take_down'
-      ? `Took down "${result.property.title}" after student reports`
-      : `Dismissed ${result.reportsClosed} report(s) about "${result.property.title}"`,
+    message: log[1],
     metadata: { reports_closed: result.reportsClosed, note: typeof note === 'string' && note.trim() ? note.trim().slice(0, 500) : undefined },
   });
 });

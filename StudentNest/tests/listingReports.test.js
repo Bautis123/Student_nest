@@ -28,16 +28,29 @@ test('reports need a known reason, sensible details and an optional valid phone'
   assert.equal(queries.length, 0);
 });
 
-test('a report is stored with a normalised phone and checks the auto-hide rule', async () => {
-  reset(); results = [{ rows: [{ id: HOME }] }, { rows: [] }, { rows: [] }];
-  const result = await reports.reportListing(HOME, { reason: 'upfront_payment', details: 'Asked for K500 deposit by mobile money before viewing', phone: '+260 97 123 4567' });
-  assert.deepEqual(result, { hidden: false });
+test('a report is stored with a normalised phone and never hides the listing by itself', async () => {
+  reset(); results = [{ rows: [{ id: HOME }] }, { rows: [] }];
+  await reports.reportListing(HOME, { reason: 'upfront_payment', details: 'Asked for K500 deposit by mobile money before viewing', phone: '+260 97 123 4567' });
   const insert = queries.find(({ sql }) => sql.includes('INSERT INTO listing_reports'));
   assert.deepEqual(insert.params, [HOME, 'upfront_payment', 'Asked for K500 deposit by mobile money before viewing', '0971234567']);
-  const flag = queries.find(({ sql }) => sql.includes('SET flagged_at = NOW()'));
-  assert.match(flag.sql, /COUNT\(DISTINCT r\.reporter_phone\)/, 'only distinct phone numbers count towards hiding');
-  assert.match(flag.sql, /r\.reporter_phone IS NOT NULL/, 'anonymous reports never hide a listing on their own');
-  assert.deepEqual(flag.params, [HOME, reports.AUTO_HIDE_DISTINCT_REPORTERS, 30]);
+  assert.ok(!queries.some(({ sql }) => /UPDATE properties/.test(sql)), 'reports never change the listing; an admin decides');
+});
+
+test('admins see urgent listings first: 3+ different numbers or a demand for money before viewing', async () => {
+  reset(); results = [{ rows: [] }];
+  await reports.listForAdmin();
+  assert.match(queries[0].sql, /COUNT\(DISTINCT r\.reporter_phone\) FILTER \(WHERE r\.status = 'open'\) >= \$1/);
+  assert.match(queries[0].sql, /r\.reason = ANY\(\$2::text\[\]\)/);
+  assert.deepEqual(queries[0].params, [3, ['upfront_payment']]);
+});
+
+test('"hide while checking" hides the listing but keeps the reports open', async () => {
+  reset(); results = [{ rows: [{ id: HOME, title: 'Lodge' }] }];
+  const result = await reports.resolveReports(HOME, 'hide', null, 'admin-1');
+  assert.equal(result.reportsClosed, 0);
+  assert.equal(queries.length, 1, 'no reports are closed');
+  assert.match(queries[0].sql, /flagged_at = COALESCE\(flagged_at, NOW\(\)\)/);
+  assert.doesNotMatch(queries[0].sql, /is_approved/, 'hiding does not unpublish');
 });
 
 test('the same phone number cannot report a listing twice while reports are open', async () => {

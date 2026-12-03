@@ -145,8 +145,8 @@ The alert is sent after the request is saved; if WhatsApp fails, the booking sti
 Every home page shows **Stay safe** tips (never pay before viewing; Student Nest never asks you to pay landlords through us) and a **Report this listing** option. Students choose a reason (asked for payment before a viewing, fake or unavailable, misleading details, impersonating the landlord, other), can add details, and may leave a private phone number for follow-up. No account is needed.
 
 - Reports go to the admin portal's **Scam reports** tab, grouped by listing.
-- A listing reported by **three different phone numbers within 30 days** is hidden from students until an admin decides. Anonymous reports are reviewed but never hide a listing on their own, and one number can't report the same listing twice while reports are open, so a single person can't take down a competitor.
-- Admins **Dismiss** unfounded reports (the listing shows again) or **Take down** the listing (unpublished, verified badge removed, must be re-approved). Both are logged.
+- **Reports never hide a listing by themselves.** Reporters' phone numbers aren't verified, so automatic hiding would let one person take down a competitor with made-up numbers. An admin reviews every report. Listings with three or more different numbers, or a report of being asked for money before a viewing, are marked **Urgent** and listed first. One number can't report the same listing twice while reports are open.
+- Admins can **Hide while checking** (the listing disappears for students straight away while reports stay open), **Dismiss** unfounded reports (the listing shows again) or **Take down** the listing (unpublished, verified badge removed, must be re-approved). All are logged.
 - The landlord sees "Hidden: under review after reports" on their dashboard.
 
 ## Tenant Reviews
@@ -204,11 +204,15 @@ The API runs on Render's free plan, which sleeps after about 15 minutes without 
 
 To stop the sleep itself, either move the API to an always-on paid plan, or have something request it regularly during the day, e.g. a free uptime monitor (such as UptimeRobot) checking `https://student-nest-api.onrender.com/api/properties/schools` every 10 minutes. Keep total awake time under Render's 750 free hours a month. Pinging the schools endpoint also keeps a free Supabase project from pausing for inactivity.
 
-## Sharing Homes
+## Security
 
-Each home's page has a **Share** button. On phones it opens the phone's share sheet (WhatsApp, SMS…); elsewhere it offers **WhatsApp** (with a pre-written message: name, lowest price, campus, walking time, verified badge and link) and **Copy link**.
+- **Sessions follow the account.** Every signed-in request reloads the account, so a deleted or suspended user, or an owner changed to manager, loses access immediately rather than when their 7-day token expires. The web app and admin portal both return to sign-in.
+- **Password guessing.** Five wrong passwords for the same phone number within 15 minutes lock that account for 15 minutes, wherever the attempts come from.
+- **Flood limits** (per visitor, per hour): 20 roommate posts, reviews or viewing requests; 10 scam or roommate reports; 60 contact reveals; 10 sign-ups; 30 login attempts per 15 minutes. Requests through the web app are counted per visitor using Vercel's `x-vercel-forwarded-for` header.
+- **Passwords** must be 8–128 characters for landlords and admins, checked by the server.
+- Landlords' email addresses are not included in public listing data; their phone number is, so students can contact them.
 
-Link previews: WhatsApp, Facebook, Telegram and similar apps read a page's HTML without running JavaScript. `web-app/vercel.json` sends only those preview bots, on `/homes/:id`, to the Vercel function `web-app/api/home-preview.js`, which returns the home's title, price, campus and cover photo (a 1200×630 JPEG from Cloudinary). Real visitors always get the normal app. If the API is asleep or slow, the function returns a generic Student Nest preview instead. Every other page uses the default preview tags in `web-app/index.html`.
+Scam reports never hide a listing automatically (see Scam Reporting): an admin decides, so made-up phone numbers can't be used to take down a competitor.
 
 ## Useful Checks
 
