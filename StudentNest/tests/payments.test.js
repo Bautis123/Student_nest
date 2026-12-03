@@ -159,3 +159,49 @@ test('the mock provider approves test numbers after a short delay', async () => 
   assert.equal((await mock.getCollection('ok')).status, 'successful');
   assert.equal((await mock.getCollection('bad')).status, 'failed');
 });
+
+test('background check: nothing happens when payments are switched off', async () => {
+  reset(); setPaymentProvider(null);
+  assert.deepEqual(await service.reconcilePendingPayments(), { checked: 0, confirmed: 0, failed: 0, timedOut: 0, stillPending: 0 });
+  assert.equal(queries.length, 0);
+});
+
+test('background check confirms a payment the landlord walked away from', async () => {
+  reset();
+  const asked = [];
+  setPaymentProvider({ name: 'fake', getCollection: async (ref) => { asked.push(ref); return { status: 'successful', amount: 300, providerReference: 'L-7' }; } });
+  results = [{ rows: [pendingPayment({ overdue: false })] }, { rows: [pendingPayment({ status: 'confirmed' })] }];
+  const summary = await service.reconcilePendingPayments();
+  assert.deepEqual(asked, ['SN-x']);
+  assert.match(queries[0].sql, /pm\.status = 'pending' AND pm\.provider = \$1/);
+  assert.deepEqual(queries[0].params, ['fake', 2, 48, 50], 'only payments older than 2 minutes, for this provider');
+  assert.equal(summary.confirmed, 1);
+});
+
+test('background check keeps trying after a network error, then times out after 48 hours', async () => {
+  reset();
+  setPaymentProvider({ name: 'fake', getCollection: async () => { throw new Error('ECONNRESET'); } });
+  results = [{ rows: [pendingPayment({ id: 'young', overdue: false }), pendingPayment({ id: 'old', overdue: true })] }, { rows: [{ id: 'old', status: 'failed' }] }];
+  const summary = await service.reconcilePendingPayments();
+  assert.equal(summary.stillPending, 1);
+  assert.equal(summary.timedOut, 1);
+  const timeout = queries.find(({ sql }) => sql.includes("SET status = 'failed'"));
+  assert.deepEqual(timeout.params, ['old', service.TIMED_OUT_REASON, null]);
+});
+
+test('a success that arrives after the timeout still confirms the payment', async () => {
+  reset(); results = [{ rows: [pendingPayment({ status: 'confirmed' })] }];
+  const late = pendingPayment({ status: 'failed', failure_reason: service.TIMED_OUT_REASON });
+  const updated = await service.applyProviderResult(late, { status: 'successful', amount: 300, providerReference: 'L-9' });
+  assert.equal(updated.status, 'confirmed');
+  assert.match(queries[0].sql, /pm\.status = 'failed' AND pm\.failure_reason = \$3/);
+  assert.equal(queries[0].params[2], service.TIMED_OUT_REASON);
+});
+
+test('a genuinely declined payment is never revived', async () => {
+  reset();
+  const declined = pendingPayment({ status: 'failed', failure_reason: 'Not enough funds' });
+  const updated = await service.applyProviderResult(declined, { status: 'successful', amount: 300 });
+  assert.equal(updated.status, 'failed');
+  assert.equal(queries.length, 0);
+});

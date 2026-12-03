@@ -60,7 +60,7 @@
     const reason = await confirmAction({
       title: approved ? 'Approve property?' : 'Reject property?',
       message: approved
-        ? 'Students will be able to see this property when it is active.'
+        ? 'If this listing has paid time left, it goes live for students straight away. Otherwise it goes live once it is paid for.'
         : 'This property will return to pending/rejected workflow. Add a reason for your records.',
       needsReason: !approved,
       confirmLabel: approved ? 'Approve' : 'Reject',
