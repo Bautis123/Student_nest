@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     else if (path === '/api/properties/landlord/my-properties') data = { properties: [home] };
     else if (path.includes('/properties/landlord/my-properties/')) data = { property: home };
     else if (path === '/api/properties/home-1') data = { property: home };
-    else if (path === '/api/properties') data = route.request().method() === 'POST' ? { property: home } : { properties: [home, { ...home, id: 'home-2', title: 'Riverside Student House', address: 'Riverside, Kitwe', nearest_school_id: 'cbu', school_name: 'Copperbelt University', min_price: '600', is_verified: false }] };
+    else if (path === '/api/properties') data = route.request().method() === 'POST' ? { property: home } : { properties: [home, { ...home, id: 'home-2', title: 'Riverside Student House', address: 'Riverside, Kitwe', latitude: -12.81, longitude: 28.21, nearest_school_id: 'cbu', school_name: 'Copperbelt University', min_price: '600', is_verified: false }] };
     await route.fulfill({ json: data });
   });
 });
@@ -33,6 +33,38 @@ test('students can search, filter, save and open a real detail route', async ({ 
   await page.reload();
   await expect(page.getByRole('heading', { name: home.title })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('nearby homes group into one pin that splits apart as you zoom in', async ({ page }) => {
+  await page.route('https://*.tile.openstreetmap.org/**', route => route.abort());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const spot = (id, title, latitude, longitude, min_price) => ({ ...home, id, title, latitude, longitude, min_price });
+  const homes = [
+    spot('a', 'Corner A Lodge', -15.39, 28.33, '950'), spot('b', 'Corner B Lodge', -15.39, 28.3315, '800'),
+    spot('c', 'Corner C Lodge', -15.3915, 28.33, '1100'),
+    spot('d1', 'Block D Room 1', -15.3915, 28.3315, '700'), spot('d2', 'Block D Room 2', -15.3915, 28.3315, '750'),
+    spot('far', 'Kitwe House', -12.8, 28.2, '600'),
+  ];
+  await page.route('**/api/properties', route => route.fulfill({ json: { properties: homes } }));
+  await page.goto('/?view=map');
+  const group = page.locator('.map-group');
+  await expect(group).toHaveCount(1);
+  await expect(group).toContainText('5 homes');
+  await expect(group).toContainText('from K700');
+  await expect(page.locator('.map-pin')).toHaveText(['K600']);
+  await group.click();
+  // Corners A-C split into price pins (plus the Kitwe pin); the two rooms in one block stay a listed group.
+  await expect(page.locator('.map-pin')).toHaveCount(4, { timeout: 5000 });
+  await expect(group).toContainText('2 homes');
+  await group.click();
+  await expect(page.locator('.map-popup-list').getByRole('link')).toHaveText(['Block D Room 1 · K700', 'Block D Room 2 · K750']);
+  // Leaving while the map is still moving must not crash it.
+  await page.goto('/?view=map');
+  await page.locator('.map-group').click();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.locator('.property-card')).toHaveCount(6);
+  expect(errors).toEqual([]);
 });
 
 test('verified homes show a badge and can be filtered', async ({ page }) => {
