@@ -12,6 +12,7 @@ if (!process.env.JWT_SECRET) {
 
 const { prepareDatabase } = require('./services/schemaService');
 const { startListingExpiryJob } = require('./services/listingExpiryService');
+const { startPaymentReconciliationJob } = require('./services/paymentService');
 
 const PUBLIC_DIR = path.join(__dirname, '../public');
 const ADMIN_INDEX = path.join(PUBLIC_DIR, 'admin/index.html');
@@ -49,6 +50,7 @@ app.use(express.static(PUBLIC_DIR));
 
 // API routes
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/account', require('./routes/account'));
 app.use('/api/properties', require('./routes/properties'));
 app.use('/api/photos', require('./routes/photos'));
 app.use('/api/payments', require('./routes/payments'));
@@ -90,6 +92,7 @@ const start = async () => {
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     startListingExpiryJob();
+    startPaymentReconciliationJob();
   });
 };
 

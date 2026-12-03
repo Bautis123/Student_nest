@@ -321,6 +321,28 @@ test('landlord pays the listing fee by mobile money and sees it confirmed', asyn
   await expect(page.getByRole('heading', { name: 'Payment received. Your listing is live!' })).toBeVisible({ timeout: 15000 });
 });
 
+test('landlords change their password from the dashboard', async ({ page }) => {
+  let sent;
+  await page.route('**/api/account/password', route => {
+    sent = route.request().postDataJSON();
+    return sent.current_password === 'Temp1234ab'
+      ? route.fulfill({ json: { message: 'Password changed' } })
+      : route.fulfill({ status: 400, json: { message: 'Your current password is incorrect' } });
+  });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Change password' }).click();
+  await page.getByLabel('Current password').fill('Temp1234ab');
+  await page.getByLabel('New password', { exact: true }).fill('my-own-secret');
+  await page.getByLabel('Confirm new password').fill('different');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByRole('alert')).toContainText('don’t match');
+  expect(sent).toBeUndefined();
+  await page.getByLabel('Confirm new password').fill('my-own-secret');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByRole('heading', { name: 'Password changed' })).toBeVisible();
+  expect(sent).toEqual({ current_password: 'Temp1234ab', new_password: 'my-own-secret' });
+});
+
 test('expired authentication returns landlord to sign in', async ({ page }) => {
   await signIn(page);
   await page.route('**/api/properties/landlord/my-properties', route => route.fulfill({ status: 401, json: { message: 'Expired' } }));
