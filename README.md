@@ -1,6 +1,6 @@
-# Student Nest
+# StudentHomeZ
 
-Student Nest is a Zambia-focused student accommodation marketplace. The active frontend is now a React web app prepared for Vercel. It serves students and landlords; the existing Node/PostgreSQL backend and protected admin dashboard remain on Render.
+StudentHomeZ is a Zambia-focused student accommodation marketplace. The active frontend is now a React web app prepared for Vercel. It serves students and landlords; the existing Node/PostgreSQL backend and protected admin dashboard remain on Render.
 
 ## Start the Web App
 
@@ -136,13 +136,13 @@ Landlords can also receive an automatic WhatsApp alert for every new request. Co
 
 WhatsApp only allows businesses to start a conversation with an **approved message template**. Create a *Utility* template named `viewing_request` whose body has four variables, for example:
 
-> New viewing request on Student Nest: {{1}} would like to view "{{2}}" on {{3}}. Reply from your dashboard: {{4}}
+> New viewing request on StudentHomeZ: {{1}} would like to view "{{2}}" on {{3}}. Reply from your dashboard: {{4}}
 
 The alert is sent after the request is saved; if WhatsApp fails, the booking still succeeds and the failure is recorded on the request.
 
 ## Scam Reporting
 
-Every home page shows **Stay safe** tips (never pay before viewing; Student Nest never asks you to pay landlords through us) and a **Report this listing** option. Students choose a reason (asked for payment before a viewing, fake or unavailable, misleading details, impersonating the landlord, other), can add details, and may leave a private phone number for follow-up. No account is needed.
+Every home page shows **Stay safe** tips (never pay before viewing; StudentHomeZ never asks you to pay landlords through us) and a **Report this listing** option. Students choose a reason (asked for payment before a viewing, fake or unavailable, misleading details, impersonating the landlord, other), can add details, and may leave a private phone number for follow-up. No account is needed.
 
 - Reports go to the admin portal's **Scam reports** tab, grouped by listing.
 - **Reports never hide a listing by themselves.** Reporters' phone numbers aren't verified, so automatic hiding would let one person take down a competitor with made-up numbers. An admin reviews every report. Listings with three or more different numbers, or a report of being asked for money before a viewing, are marked **Urgent** and listed first. One number can't report the same listing twice while reports are open.

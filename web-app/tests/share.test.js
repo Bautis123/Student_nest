@@ -10,8 +10,8 @@ function response() { return { headers: {}, setHeader(k, v) { this.headers[k] = 
 
 test('previews describe the home: lowest price, campus, verified, cover photo cropped to 1200x630', () => {
   const meta = describeHome(home);
-  assert.equal(meta.title, 'Garden View | Student Nest');
-  assert.equal(meta.description, 'From K1,200 / month · near UNZA · Verified by Student Nest. Plot 8, Mockwood, Lusaka');
+  assert.equal(meta.title, 'Garden View | StudentHomeZ');
+  assert.equal(meta.description, 'From K1,200 / month · near UNZA · Verified by StudentHomeZ. Plot 8, Mockwood, Lusaka');
   assert.equal(meta.image, 'https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,c_fill,g_auto,w_1200,h_630/v1/student_nest/cover.png');
   assert.equal(previewImage('javascript:alert(1)'), 'https://student-home-iota.vercel.app/logo.png');
 });
@@ -27,12 +27,12 @@ test('handler serves the home preview, and a generic one if the API is slow or t
   let res = response();
   await handler({ query: { id: home.id } }, res, { fetchImpl: async () => ({ ok: true, json: async () => ({ property: home }) }) });
   assert.equal(res.code, 200);
-  assert.match(res.body, /og:title" content="Garden View \| Student Nest"/);
+  assert.match(res.body, /og:title" content="Garden View \| StudentHomeZ"/);
   assert.match(res.headers['Cache-Control'], /s-maxage=3600/);
 
   res = response();
   await handler({ query: { id: home.id } }, res, { fetchImpl: async () => { throw new Error('timeout'); } });
-  assert.match(res.body, /og:title" content="Student Nest: student homes near campus"/);
+  assert.match(res.body, /og:title" content="StudentHomeZ: Find Your Boarding House"/);
   assert.match(res.headers['Cache-Control'], /s-maxage=60/);
 
   res = response(); let called = false;

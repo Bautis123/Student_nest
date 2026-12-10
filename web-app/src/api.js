@@ -24,7 +24,7 @@ export async function api(path, { method = 'GET', body, token, signal } = {}) {
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error.name === 'AbortError') throw new Error('The server is taking longer than expected. Please try again.');
-    if (error instanceof TypeError) throw new Error('Unable to reach Student Nest. Check your connection and try again.');
+    if (error instanceof TypeError) throw new Error('Unable to reach StudentHomeZ. Check your connection and try again.');
     throw error;
   } finally {
     clearTimeout(timeout);

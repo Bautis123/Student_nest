@@ -11,7 +11,7 @@ export function shareText(home, url) {
     home.school_name ? `near ${home.school_name}` : null,
     travel ? `~${formatMinutes(travel.walkMinutes)} walk` : null,
   ].filter(Boolean).join(', ');
-  return `${home.title}${details ? `: ${details}` : ''}.${home.is_verified ? ' Verified by Student Nest.' : ''}\n${url}`;
+  return `${home.title}${details ? `: ${details}` : ''}.${home.is_verified ? ' Verified by StudentHomeZ.' : ''}\n${url}`;
 }
 
 /**
