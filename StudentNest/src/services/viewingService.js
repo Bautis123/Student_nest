@@ -81,7 +81,7 @@ const createRequest = async (propertyId, body) => {
   const when = whenLabel(input.preferred_date, input.preferred_time);
   await sendLandlordAlert(request.id, { to: home.landlord_phone, studentName: input.student_name, propertyTitle: home.title, when });
 
-  const text = `Hi ${home.landlord_name || ''}, I'm ${input.student_name}. I found "${home.title}" on Student Nest and would like to view it on ${when}.`
+  const text = `Hi ${home.landlord_name || ''}, I'm ${input.student_name}. I found "${home.title}" on StudentHomeZ and would like to view it on ${when}.`
     + (input.message ? ` ${input.message}` : '');
   return {
     request,

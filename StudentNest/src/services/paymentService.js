@@ -27,7 +27,7 @@ const toPublic = (payment) =>
 const requireProvider = () => {
   const provider = getPaymentProvider();
   if (!provider) {
-    throw httpError(503, 'In-app payments are not available yet. Please contact the Student Nest team to pay.');
+    throw httpError(503, 'In-app payments are not available yet. Please contact the StudentHomeZ team to pay.');
   }
   return provider;
 };

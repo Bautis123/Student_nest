@@ -23,7 +23,7 @@ export function RoommatesPage() {
   const list = posts.data?.posts || [];
 
   return <div className="container roommates-page">
-    <section className="page-heading heading-with-action"><div><p className="eyebrow">Find someone to share with</p><h1>Split the rent. Share the journey.</h1><p className="muted">Students looking for a roommate near campus. Every request is reviewed by the Student Nest team before it appears.</p></div><Link className="button" to="/roommates/new"><Plus size={18} />Post a request</Link></section>
+    <section className="page-heading heading-with-action"><div><p className="eyebrow">Find someone to share with</p><h1>Split the rent. Share the journey.</h1><p className="muted">Students looking for a roommate near campus. Every request is reviewed by the StudentHomeZ team before it appears.</p></div><Link className="button" to="/roommates/new"><Plus size={18} />Post a request</Link></section>
     <div className="info-panel"><ShieldCheck size={21} /><p><strong>Stay safe.</strong> {SAFETY_TIPS}</p></div>
     <div className="roommate-filters">
       <Field label="Campus"><select value={school} onChange={e => update('school', e.target.value)}><option value="">All campuses</option>{schools.data?.schools?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
@@ -99,7 +99,7 @@ function ManageLink({ token }) {
   return <div className="manage-link">
     <p><strong>Save your private link.</strong> It’s the only way to edit or remove your post, and anyone who has it can change your post. We can’t show it again.</p>
     <code>{link}</code>
-    <div className="manage-link-actions"><button type="button" className="button secondary small" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Copied' : 'Copy link'}</button><a className="button secondary small" href={`https://wa.me/?text=${encodeURIComponent(`My Student Nest roommate post (keep private): ${link}`)}`} target="_blank" rel="noreferrer"><MessageCircle size={15} />Send to myself on WhatsApp</a></div>
+    <div className="manage-link-actions"><button type="button" className="button secondary small" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Copied' : 'Copy link'}</button><a className="button secondary small" href={`https://wa.me/?text=${encodeURIComponent(`My StudentHomeZ roommate post (keep private): ${link}`)}`} target="_blank" rel="noreferrer"><MessageCircle size={15} />Send to myself on WhatsApp</a></div>
   </div>;
 }
 
@@ -113,7 +113,7 @@ export function NewRoommatePost() {
   }
   return <div className="container narrow-page">
     <Link className="back-link" to="/roommates"><ArrowLeft size={16} />Roommates</Link>
-    {token ? <div className="panel"><div className="pay-status success"><Check size={26} /><div><h3>Request sent for review</h3><p>The Student Nest team checks every request, usually within a day. Once approved it’s visible for 30 days.</p></div></div><ManageLink token={token} /><Link className="text-button" to={`/roommates/manage/${token}`}>Open my post</Link></div>
+    {token ? <div className="panel"><div className="pay-status success"><Check size={26} /><div><h3>Request sent for review</h3><p>The StudentHomeZ team checks every request, usually within a day. Once approved it’s visible for 30 days.</p></div></div><ManageLink token={token} /><Link className="text-button" to={`/roommates/manage/${token}`}>Open my post</Link></div>
       : <><div className="page-heading"><p className="eyebrow">Roommate request</p><h1>Tell students who you are.</h1><p className="muted">No account needed. Keep it friendly and honest — don’t include your ID number, address or bank details.</p></div><RoommateForm submitLabel="Send for review" busy={busy} error={error} onSubmit={submit} /></>}
   </div>;
 }

@@ -12,7 +12,7 @@ const API = process.env.PREVIEW_API_URL || 'https://student-nest-api.onrender.co
 const FETCH_TIMEOUT_MS = 6000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GENERIC = {
-  title: 'Student Nest: student homes near campus',
+  title: 'StudentHomeZ: Find Your Boarding House',
   description: 'Find student accommodation near your campus in Zambia and contact landlords directly.',
   image: `${SITE}/logo.png`,
 };
@@ -40,11 +40,11 @@ export function describeHome(home) {
   const parts = [
     prices.length ? `From ${money(Math.min(...prices))} / month` : null,
     home.school_name ? `near ${home.school_name}` : null,
-    home.is_verified ? 'Verified by Student Nest' : null,
+    home.is_verified ? 'Verified by StudentHomeZ' : null,
   ].filter(Boolean);
   const photo = (home.photos || []).find((p) => p.is_cover) || (home.photos || [])[0];
   return {
-    title: `${home.title} | Student Nest`,
+    title: `${home.title} | StudentHomeZ`,
     description: parts.length ? `${parts.join(' · ')}. ${home.address || ''}`.trim() : GENERIC.description,
     image: photo?.url ? previewImage(photo.url) : GENERIC.image,
   };
@@ -57,7 +57,7 @@ export function renderPage({ title, description, image }, url) {
 <title>${t}</title>
 <meta name="description" content="${d}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Student Nest">
+<meta property="og:site_name" content="StudentHomeZ">
 <meta property="og:title" content="${t}">
 <meta property="og:description" content="${d}">
 <meta property="og:image" content="${i}">

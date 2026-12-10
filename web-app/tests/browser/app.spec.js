@@ -231,7 +231,7 @@ test('a slow first load shows skeletons, and repeat visits show saved homes inst
   // First visit: nothing saved yet, so skeleton cards, then a note if the server is slow to wake.
   await page.goto('/');
   await expect(page.locator('.skeleton-card').first()).toBeVisible();
-  await expect(page.getByText('Waking up Student Nest')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('Waking up StudentHomeZ')).toBeVisible({ timeout: 5000 });
   await expect(page.locator('.property-card:not(.skeleton-card)')).toHaveCount(1, { timeout: 10000 });
 
   // Repeat visit while the server is slow: saved homes appear at once.
@@ -265,7 +265,7 @@ test('sharing a home uses the phone share sheet, or WhatsApp and copy link', asy
   await desktop.goto('/homes/home-1');
   await desktop.getByRole('button', { name: 'Share' }).click();
   const whatsapp = await desktop.getByRole('menuitem', { name: 'WhatsApp' }).getAttribute('href');
-  expect(decodeURIComponent(whatsapp)).toMatch(/^https:\/\/wa\.me\/\?text=Garden View Student Lodge: from K950\/month, near UNZA, ~20 min walk\. Verified by Student Nest\.\n.*\/homes\/home-1$/s);
+  expect(decodeURIComponent(whatsapp)).toMatch(/^https:\/\/wa\.me\/\?text=Garden View Student Lodge: from K950\/month, near UNZA, ~20 min walk\. Verified by StudentHomeZ\.\n.*\/homes\/home-1$/s);
   await expect(desktop.getByRole('menuitem', { name: 'Copy link' })).toBeVisible();
 });
 

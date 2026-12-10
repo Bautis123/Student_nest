@@ -73,7 +73,7 @@ app.post('/admin', (req, res) => res.sendFile(ADMIN_INDEX));
 
 // Health check
 app.get('/', (req, res) => {
-  res.json({ message: 'Student Nest API is running' });
+  res.json({ message: 'StudentHomeZ API is running' });
 });
 
 // Last-resort error handler: never leak stack traces or internals to clients.

@@ -64,9 +64,9 @@ export function ListingPayment({ property, token, phone: accountPhone, reload })
 
   let body;
   if (!plans.data?.enabled) {
-    body = <p className="muted">In-app payments are coming soon. For now, the Student Nest team will contact you to arrange payment once your listing is approved.</p>;
+    body = <p className="muted">In-app payments are coming soon. For now, the StudentHomeZ team will contact you to arrange payment once your listing is approved.</p>;
   } else if (!property.is_approved) {
-    body = <p className="muted">Payment opens as soon as an admin approves your listing. We review new listings to keep Student Nest safe for students.</p>;
+    body = <p className="muted">Payment opens as soon as an admin approves your listing. We review new listings to keep StudentHomeZ safe for students.</p>;
   } else if (payment?.status === 'pending') {
     body = <div className="pay-status pending" role="status" aria-live="polite">
       {waitedTooLong ? <AlertCircle size={28} /> : <Smartphone size={28} />}
@@ -91,7 +91,7 @@ export function ListingPayment({ property, token, phone: accountPhone, reload })
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
       <button className="button full" disabled={busy || !plan}>{busy ? 'Sending request…' : `Pay ${money(plan?.amount)} with mobile money`}</button>
-      <p className="form-hint pay-hint">You’ll get a prompt on your phone to approve the payment with your PIN. Student Nest never asks for your PIN.</p>
+      <p className="form-hint pay-hint">You’ll get a prompt on your phone to approve the payment with your PIN. StudentHomeZ never asks for your PIN.</p>
     </form>;
   }
 

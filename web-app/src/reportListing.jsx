@@ -31,7 +31,7 @@ export function ListingSafety({ propertyId }) {
     <p className="safety-title"><ShieldAlert size={17} aria-hidden="true" />Stay safe</p>
     <ul>
       <li>Never pay a deposit or rent before you have viewed the room in person.</li>
-      <li>Student Nest never asks you to pay landlords through us or by a separate link.</li>
+      <li>StudentHomeZ never asks you to pay landlords through us or by a separate link.</li>
       <li>Be wary of prices far below others nearby, or pressure to decide today.</li>
     </ul>
     {done ? <p className="report-done" role="status"><Check size={16} aria-hidden="true" />{done}</p>

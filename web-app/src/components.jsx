@@ -69,7 +69,7 @@ export function useSlow(active, ms = 4000) {
   return slow;
 }
 function WakeUpNote() {
-  return <p className="wake-note" role="status"><LoaderCircle className="spin" size={16} aria-hidden="true" />Waking up Student Nest. The first visit after a quiet spell can take up to a minute.</p>;
+  return <p className="wake-note" role="status"><LoaderCircle className="spin" size={16} aria-hidden="true" />Waking up StudentHomeZ. The first visit after a quiet spell can take up to a minute.</p>;
 }
 
 /** Placeholder cards shown while homes load, so the page has its shape immediately. */
@@ -109,7 +109,7 @@ export function PropertyImage({ url, title, widths = [400, 800], sizes = '(max-w
   const source = sizedImage(url, widths[widths.length - 1]);
   const srcSet = sizedSrcSet(url, widths);
   useEffect(() => setFailed(false), [url]);
-  return source && !failed ? <img src={source} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={title} loading="lazy" decoding="async" onError={() => setFailed(true)} {...props} /> : <div className="image-placeholder"><Home size={44} strokeWidth={1} /><span>Student Nest</span><small>Photos coming soon</small></div>;
+  return source && !failed ? <img src={source} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={title} loading="lazy" decoding="async" onError={() => setFailed(true)} {...props} /> : <div className="image-placeholder"><Home size={44} strokeWidth={1} /><span>StudentHomeZ</span><small>Photos coming soon</small></div>;
 }
 /** Read-only stars, e.g. 4.5 → four full stars and a half. */
 export function Stars({ value, size = 16 }) {
@@ -130,7 +130,7 @@ export function RatingPill({ average, count }) {
   return <span className="rating-pill" aria-label={`Rated ${average} out of 5 from ${count} review${count === 1 ? '' : 's'}`}><Star size={13} aria-hidden="true" />{Number(average).toFixed(1)}<small>({count})</small></span>;
 }
 
-export const VERIFIED_EXPLAINER = 'Student Nest has inspected this home or checked the landlord’s proof of ownership.';
+export const VERIFIED_EXPLAINER = 'StudentHomeZ has inspected this home or checked the landlord’s proof of ownership.';
 export function VerifiedBadge({ large = false }) {
   return <span className={`verified-badge ${large ? 'large' : ''}`} title={VERIFIED_EXPLAINER}><BadgeCheck size={large ? 18 : 14} aria-hidden="true" />Verified</span>;
 }

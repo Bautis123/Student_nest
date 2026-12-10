@@ -151,7 +151,7 @@
     }
     // Shown once and never stored here or in the logs.
     const firstName = name.split(' ')[0];
-    const message = `Hi ${firstName}, your Student Nest password has been reset. Your temporary password is: ${temporaryPassword} . Sign in at https://student-home-iota.vercel.app/login and keep it private.`;
+    const message = `Hi ${firstName}, your StudentHomeZ password has been reset. Your temporary password is: ${temporaryPassword} . Sign in at https://student-home-iota.vercel.app/login and keep it private.`;
     const send = await confirmAction({
       title: 'Temporary password created',
       message: `Give ${name} this password: ${temporaryPassword}
